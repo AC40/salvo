@@ -1,0 +1,1 @@
+{"result":{"hosts":[{"host":"lab","address":"203.0.113.7","user":"dev","name":"lab","machine":"lab"},{"host":"nas","address":"192.0.2.20","user":"dev","name":"nas"},{"host":"work-box","address":"198.51.100.4","user":"me","name":"work-box"}]}}

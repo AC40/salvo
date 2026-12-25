@@ -1,0 +1,105 @@
+name: Salvo
+options:
+  bundleIdPrefix: app.salvo
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  Salvo:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: Resources
+        excludes:
+          - "*.entitlements"
+          - "Info.plist"
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Salvo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        NSAppleEventsUsageDescription: Salvo asks Rex to open a terminal on your machine.
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSHumanReadableCopyright: "Salvo gives you cloud machines that exist only while they work."
+        CFBundleURLTypes:
+          - CFBundleURLName: app.salvo.Salvo
+            CFBundleURLSchemes: [salvo]
+    entitlements:
+      path: Resources/Salvo.entitlements
+      properties:
+        # Rex opens a machine through an Apple event.
+        com.apple.security.automation.apple-events: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.salvo.Salvo
+        PRODUCT_NAME: Salvo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+      configs:
+        Debug:
+          # Tests load into the app. With an ad hoc signature that needs this.
+          CODE_SIGN_ENTITLEMENTS: Resources/Salvo.Debug.entitlements
+    postBuildScripts:
+      - name: Copy the salvo command line program
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          SRC="${SALVO_CLI_SOURCE:-${SRCROOT}/../bin/salvo}"
+          DEST="${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Helpers"
+          if [ ! -x "$SRC" ]; then
+            echo "warning: ${SRC} is missing. The app is built without the salvo program; set SALVO_CLI when you run it."
+            exit 0
+          fi
+          mkdir -p "$DEST"
+          cp -f "$SRC" "$DEST/salvo"
+          chmod 755 "$DEST/salvo"
+          codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --options runtime --timestamp=none --identifier app.salvo.cli "$DEST/salvo"
+  SalvoTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Salvo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.salvo.SalvoTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Salvo.app/Contents/MacOS/Salvo
+        BUNDLE_LOADER: $(TEST_HOST)
+        ENABLE_HARDENED_RUNTIME: NO
+schemes:
+  Salvo:
+    build:
+      targets:
+        Salvo: all
+        SalvoTests: [test]
+    run:
+      config: Debug
+      commandLineArguments:
+        "--demo": false
+    test:
+      config: Debug
+      targets:
+        - name: SalvoTests
+          # Swift Testing then runs the tests side by side. Most of them wait.
+          parallelizable: true

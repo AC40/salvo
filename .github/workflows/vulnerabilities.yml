@@ -1,0 +1,31 @@
+# Looks for known vulnerabilities in the Go code that Salvo uses. It also runs
+# once a week, because a new report needs no change in this repository.
+name: vulnerabilities
+
+on:
+  push:
+    branches: [main]
+    paths: [go.mod, go.sum, .github/workflows/vulnerabilities.yml]
+  pull_request:
+    paths: [go.mod, go.sum, .github/workflows/vulnerabilities.yml]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # The CLI holds the agent, and does not compile without it.
+      - run: make agent
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

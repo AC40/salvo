@@ -1,0 +1,1 @@
+{"result":{"config":{"provider":"fake","location":"demo1","size":"m","arch":"amd64","volume_gb":40,"user":"robin","idle_minutes":45,"tools":["tailscale","github","claude","codex","t3","rex","docker","node","python"]},"name":"studio","notes":["Applies at the next `salvo up`."]}}

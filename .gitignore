@@ -1,0 +1,12 @@
+bin/
+dist/
+.build/
+*.xcuserstate
+DerivedData/
+.DS_Store
+internal/agentbin/bin/*.gz
+internal/agentbin/bin/VERSION
+.claude/settings.local.json
+
+# The private build diary of the maintainer. It stays on this computer.
+docs/STATUS.md

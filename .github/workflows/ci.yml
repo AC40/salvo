@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a branch makes the run of the old one useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: test -z "$(gofmt -l cmd internal)"
+      - name: Shell scripts
+        run: shellcheck install.sh scripts/notices.sh scripts/test-install.sh
+      - name: Test install.sh
+        run: scripts/test-install.sh
+      # The CLI holds the agent, so the agent comes first. This builds the CLI
+      # for all four targets too.
+      - name: Build
+        run: make dist
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: brew install xcodegen
+      - name: Test install.sh with the app
+        run: scripts/test-install.sh
+      - name: Build the CLI
+        run: make cli
+      - name: Build and test the app
+        run: cd app && ./build.sh test

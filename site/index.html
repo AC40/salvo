@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salvo: cloud machines that exist only while they work</title>
+<meta name="description" content="Salvo starts a server in your own cloud account, on Hetzner in about 20 seconds, attaches your volume as /home, and deletes the server when your coding agents and jobs are done. You pay for hours of work, not for the month.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d15">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Salvo: cloud machines that exist only while they work">
+<meta property="og:description" content="A server in your own cloud account, on Hetzner in about 20 seconds. It deletes itself when the work is done. Your files and logins stay.">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Salvo. Cloud machines that exist only while they work. A meter shows 7 paid hours and a cost of 0.67 euros for one working day.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.className="js";if(location.protocol!=="file:"){["sofia-sans","jetbrains-mono"].forEach(function(f){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href="fonts/"+f+"-latin.woff2";document.head.appendChild(l)})}setTimeout(function(){var s=document.getElementById("stage");if(s)s.classList.add("ready")},3000)</script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#main" aria-label="Salvo, to the top of the page">
+      <svg class="mark" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect width="64" height="64" rx="14"/><text x="32" y="33" dy=".34em" text-anchor="middle">S</text></svg>
+      <span>Salvo</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#cost">Cost</a>
+      <a href="#commands">Commands</a>
+      <a href="#agents">Agents</a>
+      <a href="#app">App</a>
+      <a href="https://github.com/AC40/salvo">GitHub</a>
+      <a class="nav-get" href="#get">Install</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero wrap" aria-labelledby="h-hero">
+  <h1 id="h-hero">Cloud machines that exist only while they work.</h1>
+  <div class="hero-side">
+    <p><code>salvo up</code> makes a server in your own cloud account, on Hetzner in about 20 seconds, and attaches your volume as <code>/home</code>. When your coding agents and jobs are done, the machine deletes its own server. You pay for hours of work, not for the month.</p>
+    <p class="hero-act">
+      <a class="btn" href="#get">Install Salvo</a>
+      <a class="more" href="#how">How it works</a>
+    </p>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="h-stage">
+  <h2 id="h-stage" class="sr">One working day with one machine</h2>
+  <figure class="stage" id="stage">
+    <div class="meter" data-lamp="up" aria-hidden="true">
+      <div class="m-id">
+        <span class="lamp"></span>
+        <span class="m-name">dev</span>
+        <span class="m-state" data-el="state">up</span>
+      </div>
+      <div class="m-track">
+        <div class="track">
+          <div class="track-hours"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="track-paid" data-el="paid"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="track-fill" data-el="fill"></div>
+          <div class="track-now" data-el="now"></div>
+        </div>
+        <div class="track-scale"><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span></div>
+      </div>
+      <div class="m-num m-clock">
+        <span class="m-label">Clock</span>
+        <span class="m-val" data-el="clock">09:12</span>
+      </div>
+      <div class="m-num">
+        <span class="m-label">Paid hours</span>
+        <span class="m-val drum" data-el="hours">1</span>
+      </div>
+      <div class="m-num">
+        <span class="m-label">Cost</span>
+        <span class="m-val"><span class="cur">€</span><span class="drum" data-el="cost">0.10</span></span>
+      </div>
+    </div>
+
+    <div class="steps" data-el="steps" hidden>
+      <div class="steps-list" role="group" aria-label="Steps of the day">
+        <button type="button" class="step" data-step="1"><span class="s-t">09:11</span><span class="s-n">Start</span><span class="s-d">salvo up</span></button>
+        <button type="button" class="step" data-step="2"><span class="s-t">11:40</span><span class="s-n">Work</span><span class="s-d">agents are busy</span></button>
+        <button type="button" class="step" data-step="3"><span class="s-t">15:52</span><span class="s-n">Idle</span><span class="s-d">30 quiet minutes</span></button>
+        <button type="button" class="step" data-step="4"><span class="s-t">16:10</span><span class="s-n">Off</span><span class="s-d">the server deleted itself</span></button>
+      </div>
+      <button type="button" class="play" data-el="play">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path class="i-play" d="M2.500 1.200v9.600L10.800 6z"/><path class="i-pause" d="M2.500 1.500h2.500v9H2.500zM7 1.500h2.500v9H7z"/></svg>
+        <span data-el="play-label">Play the day</span>
+      </button>
+    </div>
+
+    <div class="term">
+      <div class="screen" data-el="screen" tabindex="0" role="group" aria-label="Terminal">
+<div class="ln cmd"><span class="pr">$</span> salvo up</div>
+<div class="ln"> <b class="m ok">✓</b> Looked at Hetzner Cloud  <span class="dim">dev is off</span></div>
+<div class="ln"> <b class="m ok">✓</b> Checked the network and the firewall</div>
+<div class="ln"> <b class="m ok">✓</b> Found the image  <span class="dim">from 14 Dec</span></div>
+<div class="ln"> <b class="m ok">✓</b> Found the volume  <span class="dim">40 GB</span></div>
+<div class="ln"> <b class="m ok">✓</b> Started the server  <span class="dim">cpx42 · 8 CPUs, 16 GB in hel1 · € 0.095 per hour</span>  <span class="faint">12 s</span></div>
+<div class="ln"> <b class="m ok">✓</b> The server booted  <span class="faint">7 s</span></div>
+<div class="ln"> <b class="m ok">✓</b> Mounted the volume  <span class="dim">/home, 14.2 of 40 GB used</span></div>
+<div class="ln"> <b class="m ok">✓</b> Turned on the idle watch  <span class="dim">stops after 30 idle minutes, at the end of a paid hour</span></div>
+<div class="ln gap"> <b class="m ok">●</b> <b>dev is up</b>  <span class="dim">in 19 s</span></div>
+<div class="ln">   <span class="acc">ssh dev</span>  <span class="dim">·  dev.tail1234.ts.net</span></div>
+      </div>
+    </div>
+
+    <p class="sr" aria-live="polite" data-el="say"></p>
+
+    <figcaption>A replay of one working day on Hetzner Cloud, in the words of the command line tool. A start takes about 20 seconds. The day runs much faster here. Prices are without tax.</figcaption>
+  </figure>
+
+  <template id="act-1">
+<div class="ln cmd"><span class="pr">$</span> <span data-type>salvo up</span></div>
+<div class="ln" data-doing="Looking at Hetzner Cloud" data-ms="420"> <b class="m ok">✓</b> Looked at Hetzner Cloud  <span class="dim">dev is off</span></div>
+<div class="ln" data-doing="Checking the network and the firewall" data-ms="360"> <b class="m ok">✓</b> Checked the network and the firewall</div>
+<div class="ln" data-doing="Finding the image" data-ms="300"> <b class="m ok">✓</b> Found the image  <span class="dim">from 14 Dec</span></div>
+<div class="ln" data-doing="Finding the volume" data-ms="300"> <b class="m ok">✓</b> Found the volume  <span class="dim">40 GB</span></div>
+<div class="ln" data-doing="Starting the server" data-ms="1300" data-secs="12" data-cue="server"> <b class="m ok">✓</b> Started the server  <span class="dim">cpx42 · 8 CPUs, 16 GB in hel1 · € 0.095 per hour</span>  <span class="faint">12 s</span></div>
+<div class="ln" data-doing="Waiting for the server to boot" data-ms="1900" data-secs="7"> <b class="m ok">✓</b> The server booted  <span class="faint">7 s</span></div>
+<div class="ln" data-doing="Mounting the volume" data-ms="420"> <b class="m ok">✓</b> Mounted the volume  <span class="dim">/home, 14.2 of 40 GB used</span></div>
+<div class="ln" data-doing="Turning on the idle watch" data-ms="360"> <b class="m ok">✓</b> Turned on the idle watch  <span class="dim">stops after 30 idle minutes, at the end of a paid hour</span></div>
+<div class="ln gap" data-cue="up"> <b class="m ok">●</b> <b>dev is up</b>  <span class="dim">in 19 s</span></div>
+<div class="ln">   <span class="acc">ssh dev</span>  <span class="dim">·  dev.tail1234.ts.net</span></div>
+  </template>
+
+  <template id="act-2">
+<div class="ln cmd"><span class="pr">$</span> <span data-type>salvo status</span></div>
+<div class="ln"> <b class="m ok">●</b> <b>dev</b>  <span class="dim">Hetzner Cloud hel1</span></div>
+<div class="ln">   Claude Code is working.</div>
+<div class="ln gap h16">   <span class="dim">server       </span>cpx42 · 8 CPUs, 16 GB<span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>up 2 h 29 min</span></div>
+<div class="ln h16">   <span class="dim">cost         </span>€ 0.29 so far at € 0.095/h<span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>paid until 12:11</span></div>
+<div class="ln h16">   <span class="dim">processors   </span> 42 %  <span class="spark acc">▂▁▂▂▂▂▂▂▂▂▃▃▂▂▃▂▂▂▃▃▃▅▆▅▆▇▆▄▃▃</span><span class="sep">  </span><span class="dim tail">8 CPUs, load 3.28</span></div>
+<div class="ln h16">   <span class="dim">memory       </span> 51 %  <span class="spark acc">▃▂▃▃▃▃▃▄▃▄▄▄▄▄▄▄▃▄▄▄▄▅▅▅▅▅▅▄▄▄</span><span class="sep">  </span><span class="dim tail">8.1 of 16 GB</span></div>
+<div class="ln h16">   <span class="dim">volume       </span>14.8 of 40 GB used</div>
+<div class="ln h16">   <span class="dim">connect      </span><span class="acc">salvo ssh dev</span><span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>dev.tail1234.ts.net</span></div>
+<div class="ln gap">   <span class="dim">agents</span></div>
+<div class="ln h6">   <b class="m ok">●</b>  Claude Code  <span class="dim">~/dev/storefront</span>  <span class="ok nw">working</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Codex        <span class="dim">~/dev/api       </span>  <span class="dim nw">5 min ago</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Claude Code  <span class="dim">~/dev/ios-app   </span>  <span class="dim nw">11 min ago</span></div>
+  </template>
+
+  <template id="act-3">
+<div class="ln cmd"><span class="pr">$</span> <span data-type>salvo status</span></div>
+<div class="ln"> <b class="m ok">●</b> <b>dev</b>  <span class="dim">Hetzner Cloud hel1</span></div>
+<div class="ln">   Idle for 30 min. Deletes itself at 16:10 if it stays idle.</div>
+<div class="ln gap h16">   <span class="dim">server       </span>cpx42 · 8 CPUs, 16 GB<span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>up 6 h 41 min</span></div>
+<div class="ln h16">   <span class="dim">cost         </span>€ 0.67 so far at € 0.095/h<span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>paid until 16:11</span></div>
+<div class="ln h16">   <span class="dim">processors   </span>  1 %  <span class="spark acc">▆▅▆▇▆▄▃▃▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁</span><span class="sep">  </span><span class="dim tail">8 CPUs, load 0.04</span></div>
+<div class="ln h16">   <span class="dim">memory       </span> 17 %  <span class="spark acc">▅▅▅▅▄▄▄▃▃▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂</span><span class="sep">  </span><span class="dim tail">2.7 of 16 GB</span></div>
+<div class="ln h16">   <span class="dim">volume       </span>15.1 of 40 GB used</div>
+<div class="ln h16">   <span class="dim">connect      </span><span class="acc">salvo ssh dev</span><span class="sep">  </span><span class="dim tail"><span class="sep">·  </span>dev.tail1234.ts.net</span></div>
+<div class="ln gap">   <span class="dim">agents</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Claude Code  <span class="dim">~/dev/storefront</span>  <span class="dim nw">30 min ago</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Codex        <span class="dim">~/dev/api       </span>  <span class="dim nw">41 min ago</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Claude Code  <span class="dim">~/dev/ios-app   </span>  <span class="dim nw">52 min ago</span></div>
+  </template>
+
+  <template id="act-4">
+<div class="ln cmd"><span class="pr">$</span> <span data-type>salvo ls</span></div>
+<div class="ln h14"> <b class="m faint">○</b>   dev *    <span class="dim blk">cpx42 · 8 CPUs, 16 GB   € 0.095/h   Hetzner Cloud hel1</span><span class="sep">   </span><span class="blk">Off. Last ran 30 min ago, for 6 h 59 min.</span></div>
+<div class="ln gap cmd"><span class="pr">$</span> <span data-type>salvo cost</span></div>
+<div class="ln h3">   Tue 15 Dec 09:11   dev   cpx42   6 h 59 min   € 0.67   <span class="dim">idle 30 min</span></div>
+  </template>
+</section>
+
+<section class="sec wrap" id="how" aria-labelledby="h-how">
+  <div class="sec-head">
+    <h2 id="h-how">The volume stays. <br class="wide">The server comes and goes.</h2>
+    <p>A machine has three parts. Only one of them costs real money, and only that one goes away.</p>
+  </div>
+
+  <div class="parts">
+    <div class="parts-axis" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+
+    <div class="part">
+      <div class="part-text">
+        <h3>Image</h3>
+        <p>Ubuntu with Docker, Tailscale, Node.js, Python and the Salvo agent. No secrets. All your machines share one image.</p>
+        <p class="life">Rebuilt with <code>salvo bake</code></p>
+      </div>
+      <div class="lane-days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="lane lane-image" aria-hidden="true"><span class="bar" style="--a:0;--b:100"></span><span class="bake" style="--a:38"></span><i class="tag tag-k" style="--a:38">salvo bake</i></div>
+    </div>
+
+    <div class="part">
+      <div class="part-text">
+        <h3>Server</h3>
+        <p>Rented compute. Nothing of its own. <code>salvo up</code> makes it from the image. It is deleted when the work is done, never only switched off.</p>
+        <p class="life">From <code>salvo up</code> until the work is done</p>
+      </div>
+      <div class="lane-days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="lane lane-server" aria-hidden="true">
+        <span class="bar" style="--a:5.47;--b:9.62"></span><i class="tag tag-a" style="--a:5.47">salvo up</i><i class="tag tag-b" style="--a:9.62">idle, deleted</i>
+        <span class="bar" style="--a:19.4;--b:21.7"></span>
+        <span class="bar" style="--a:22.6;--b:25.6"></span>
+        <span class="bar" style="--a:34.2;--b:39.2"></span>
+        <span class="bar" style="--a:48.8;--b:50"></span>
+        <span class="bar" style="--a:62.5;--b:66.3"></span>
+        <span class="bar" style="--a:97.6;--b:98.9"></span>
+      </div>
+    </div>
+
+    <div class="part">
+      <div class="part-text">
+        <h3>Volume</h3>
+        <p>A network disk, mounted as <code>/home</code>. Your repos, logins and tool installs, the Tailscale identity, the SSH host key, Docker volumes.</p>
+        <p class="life">Permanent, until <code>salvo rm</code></p>
+      </div>
+      <div class="lane-days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="lane lane-volume" aria-hidden="true"><span class="bar" style="--a:0;--b:100"><i class="tag tag-in">/home</i></span></div>
+    </div>
+  </div>
+
+  <div class="how-notes">
+    <div>
+      <h3>The machine comes back as it was</h3>
+      <p>A new server gets the same volume. So the machine has the same name, the same SSH host key and the same logins as last time. You log in to Tailscale, GitHub and your coding agents once per machine, not once per start.</p>
+      <p>On Hetzner the first start takes about 30 seconds, and Salvo builds the image behind it. After that, a start takes about 20 seconds. On Azure and Google Cloud the first start builds the image first, which takes some minutes.</p>
+    </div>
+    <div>
+      <h3>What stays on a machine</h3>
+      <table class="ledger stays">
+        <thead class="sr"><tr><th>You do this on the machine</th><th>Does it stay?</th></tr></thead>
+        <tbody>
+          <tr><td>Change a file in your home folder: a repo, a dotfile, a login</td><td class="yes">Stays</td></tr>
+          <tr><td><code>npm install -g</code>, <code>uv tool install</code>, <code>cargo install</code></td><td class="yes">Stays</td></tr>
+          <tr><td>Create a Docker named volume, for example a database</td><td class="yes">Stays</td></tr>
+          <tr><td>Pull a Docker image</td><td class="no">Downloads again</td></tr>
+          <tr><td><code>sudo apt install</code></td><td class="no">Gone. Use <code>salvo bake</code></td></tr>
+          <tr><td>Write to <code>/scratch</code>, the server's own fast disk</td><td class="no">Gone</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="field" id="cost" aria-labelledby="h-cost">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="h-cost">You pay for hours of work, not for the month.</h2>
+      <p>You pay your cloud, at its prices. The server costs money only while the machine is up. The volume costs a little, always. Move the sliders to your own month.</p>
+    </div>
+
+    <div class="calc" id="calc">
+      <form class="calc-in" aria-label="Your month">
+        <div class="range">
+          <label for="r-hours">Hours per day</label>
+          <output for="r-hours" data-el="o-hours">8</output>
+          <input id="r-hours" type="range" min="1" max="24" step="1" value="8">
+        </div>
+        <div class="range">
+          <label for="r-days">Days per month</label>
+          <output for="r-days" data-el="o-days">22</output>
+          <input id="r-days" type="range" min="1" max="30" step="1" value="22">
+        </div>
+
+        <div class="month" aria-hidden="true">
+          <div class="month-row">
+            <span class="month-label">Always on</span>
+            <div class="month-grid always" data-el="g-always"></div>
+          </div>
+          <div class="month-row">
+            <span class="month-label">With Salvo</span>
+            <div class="month-grid" data-el="g-salvo"></div>
+          </div>
+          <p class="month-key">One column is one day. The filled part is the time that a server exists.</p>
+        </div>
+      </form>
+
+      <div class="bill" aria-live="polite">
+        <p class="bill-title">One month on Hetzner Cloud <span>8 CPUs, 16 GB · prices without tax</span></p>
+
+        <table class="bill-table">
+          <caption>With Salvo</caption>
+          <tbody>
+            <tr><th scope="row">Server</th><td><span data-el="b-hours">176</span> h at €&nbsp;0.095</td><td class="amt">€&nbsp;<span data-el="b-server">16.72</span></td></tr>
+            <tr><th scope="row">Volume</th><td>40 GB, always</td><td class="amt">€&nbsp;2.00</td></tr>
+            <tr><th scope="row">Image</th><td>shared by all machines</td><td class="amt small">a few cents</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Total</th><td></td><td class="amt total">€&nbsp;<span class="drum" data-el="b-total">18.72</span></td></tr>
+          </tfoot>
+        </table>
+
+        <table class="bill-table">
+          <caption>The same server, running the whole month</caption>
+          <tbody>
+            <tr><th scope="row">Server</th><td>730 h at €&nbsp;0.095, uncapped</td><td class="amt">€&nbsp;69.35</td></tr>
+          </tbody>
+        </table>
+
+        <p class="bill-result" data-el="b-result"><strong>Up to €&nbsp;50.63 less</strong> with Salvo this month. Hetzner caps the price of a full month, so the difference can be smaller.</p>
+      </div>
+    </div>
+
+    <ul class="fine">
+      <li>The prices are Hetzner's prices of today for a server with 8 CPUs and 16 GB: about €&nbsp;0.095 per hour. A volume of 40 GB costs about €&nbsp;2 a month. A month has 730 hours on average.</li>
+      <li>Hetzner charges by the hour, and every started hour counts in full. So Salvo deletes an idle server only in the last minutes of an hour that is paid already. Before that it costs nothing extra, and it is still there when you come back.</li>
+      <li>Hetzner caps the price of a full month. A server that runs the whole month can cost less than 730 hours at the hourly price. Look at Hetzner's price list for your server type.</li>
+      <li>Azure and Google Cloud charge by the second, at other prices. <code>salvo sizes</code> shows today's prices for your cloud. <code>salvo cost</code> adds up your real sessions and compares them with the same machines running the whole month.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec wrap" id="commands" aria-labelledby="h-commands">
+  <div class="split">
+    <div class="split-head">
+      <h2 id="h-commands">Every day</h2>
+      <p>A handful of commands cover the day. Each one has <code>--help</code>, and <code>--json</code> prints JSON for programs.</p>
+      <p>After <code>salvo ssh-config --install</code>, plain SSH works too. It wakes a machine that is off: the machine starts, then you are in.</p>
+    </div>
+    <div class="cmds">
+      <dl class="cmdlist">
+        <div><dt><code>salvo up</code></dt><dd>Start the default machine.</dd></div>
+        <div><dt><code>salvo up big --size xl</code></dt><dd>More power for this session.</dd></div>
+        <div><dt><code>salvo ls</code></dt><dd>All machines: state, price, what they do.</dd></div>
+        <div><dt><code>salvo status</code></dt><dd>One machine: agents, load, cost so far, when it stops.</dd></div>
+        <div><dt><code>salvo ssh</code></dt><dd>A shell. Starts the machine if it is off.</dd></div>
+        <div><dt><code>salvo run -- make test</code></dt><dd>Run a job. The machine stays up exactly as long as it runs.</dd></div>
+        <div><dt><code>salvo keep 2h</code></dt><dd>No auto-stop for two hours.</dd></div>
+        <div><dt><code>salvo down</code></dt><dd>Stop now.</dd></div>
+        <div><dt><code>salvo cost</code></dt><dd>What you spent, and what you saved.</dd></div>
+      </dl>
+      <h3>With plain SSH</h3>
+      <dl class="cmdlist plain">
+        <div><dt><code>ssh dev</code></dt><dd>The machine starts, then you are in.</dd></div>
+        <div><dt><code>rsync -az ./dist/ dev:dist/</code></dt><dd>Copy files. This also wakes the machine.</dd></div>
+        <div><dt><code>salvo code dev dev/app</code></dt><dd>VS Code, Cursor, Windsurf or Zed, over SSH.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="agents" aria-labelledby="h-agents">
+  <div class="sec-head">
+    <h2 id="h-agents">A coding agent keeps the machine up while it works.</h2>
+    <p>Your laptop is full and you want to run more agents right now. Start them on a machine. The idle watch on the server looks at what happens there, so nobody has to remember to stop it.</p>
+  </div>
+
+  <div class="agents">
+    <div class="watch">
+      <h3>The machine stays up while one of these is true</h3>
+      <ul class="signals">
+        <li><span class="lamp on"></span><span>A coding agent wrote to its transcript in the last 5 minutes. Salvo knows Claude Code, Codex and opencode.</span></li>
+        <li><span class="lamp on"></span><span>The processors are busy.</span></li>
+        <li><span class="lamp on"></span><span>Somebody is logged in over SSH.</span></li>
+        <li><span class="lamp on"></span><span>A job runs under <code>salvo run</code> or <code>salvo hold</code>.</span></li>
+      </ul>
+      <div class="term small" role="group" aria-label="Part of the output of salvo status">
+        <div class="screen">
+<div class="ln">   <span class="dim">agents</span></div>
+<div class="ln h6">   <b class="m ok">●</b>  Claude Code  <span class="dim">~/dev/storefront</span>  <span class="ok nw">working</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Codex        <span class="dim">~/dev/api       </span>  <span class="dim nw">5 min ago</span></div>
+<div class="ln h6">   <b class="m faint">○</b>  Claude Code  <span class="dim">~/dev/ios-app   </span>  <span class="dim nw">11 min ago</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="agent-notes">
+      <div>
+        <h3>A skill teaches your agents to use Salvo</h3>
+        <p><code>salvo skill</code> installs a skill for Claude Code and Codex on your computer. A skill is a short instruction file that an agent reads. Your agents then know what a Salvo machine is, when one helps, and how to use one:</p>
+        <pre class="code"><code>salvo run dev -- &lt;command&gt;</code></pre>
+        <p>Salvo also puts a skill on each machine. An agent that runs there knows what stays on the disk, and how to keep the machine up for a quiet job: <code>salvo hold -- &lt;command&gt;</code>.</p>
+      </div>
+      <div>
+        <h3><code>salvo run</code> is for work that has an end</h3>
+        <pre class="code"><code><span class="c"># start, render, stop</span>
+salvo run big --down -- ./render.sh
+
+<span class="c"># close the laptop; the machine stops after the job</span>
+salvo run big --detach -- ffmpeg -i in.mov out.mp4</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="clouds" aria-labelledby="h-clouds">
+  <div class="sec-head">
+    <h2 id="h-clouds">It runs in your own cloud account.</h2>
+    <p>There is no Salvo service between you and the cloud, and no account to make with us. Setup finds a login that is already on your computer and offers to use it.</p>
+  </div>
+
+  <table class="ledger clouds">
+    <thead>
+      <tr><th scope="col">Cloud</th><th scope="col">Login that setup finds</th><th scope="col">Charges by</th><th scope="col">An idle server is deleted</th><th scope="col">State</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Hetzner Cloud</th><td data-l="Login that setup finds">The hcloud CLI</td><td data-l="Charges by">The hour</td><td data-l="An idle server is deleted">At the end of an hour that is paid already</td><td data-l="State">Tested on the real cloud</td></tr>
+      <tr><th scope="row">Microsoft Azure</th><td data-l="Login that setup finds">The Azure CLI</td><td data-l="Charges by">The second</td><td data-l="An idle server is deleted">As soon as the idle time is over</td><td data-l="State">Tested on the real cloud, in one region. Your login must be allowed to give roles</td></tr>
+      <tr><th scope="row">Google Cloud</th><td data-l="Login that setup finds">gcloud</td><td data-l="Charges by">The second</td><td data-l="An idle server is deleted">As soon as the idle time is over</td><td data-l="State">Not tested on the real cloud yet</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sizes">
+    <div class="sizes-text">
+      <h3>A size is a minimum</h3>
+      <p>At each start Salvo takes the cheapest server type of your cloud that fits and has stock. It tells you which one and what it costs. You can also write <code>8x32</code> (CPUs x GB) or the exact name of a server type.</p>
+    </div>
+    <table class="ledger sizes-table">
+      <thead><tr><th scope="col">Size</th><th scope="col">At least</th><th scope="col">Good for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>xs</code></th><td>2 CPUs, 4 GB</td><td>One light agent, scripts</td></tr>
+        <tr><th scope="row"><code>s</code></th><td>4 CPUs, 8 GB</td><td>One or two agents</td></tr>
+        <tr><th scope="row"><code>m</code></th><td>8 CPUs, 16 GB</td><td>Several agents, tests, a dev stack</td></tr>
+        <tr><th scope="row"><code>l</code></th><td>16 CPUs, 32 GB</td><td>Many agents, heavy builds</td></tr>
+        <tr><th scope="row"><code>xl</code></th><td>32 CPUs, 64 GB</td><td>Big builds, renders, large test suites</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec wrap" id="app" aria-labelledby="h-app">
+  <div class="appsec">
+    <div class="app-text">
+      <h2 id="h-app">A menu bar app for macOS.</h2>
+      <p>The app shows your machines in the menu bar: which are up, what they do, what the session costs so far and when they stop. You start and stop a machine with one click, and you open a terminal on it with another.</p>
+      <p>The app carries the command line tool and runs it for every action, so the app and the terminal always agree. Settings has a button that puts <code>salvo</code> on your PATH.</p>
+    </div>
+
+    <figure class="shot">
+      <picture>
+        <source srcset="img/app-panel-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="img/app-panel-light.png" width="428" height="373" loading="lazy" decoding="async" alt="The Salvo panel under the menu bar. Two machines run: dev and studio. Each shows the coding agent at work on it (Claude Code in storefront), the cost of the session so far and a small processor chart, with a button for a terminal and one for more actions. The machine render is off and has a Start button. The foot of the panel shows the cost of this month and what was saved against always on.">
+      </picture>
+      <figcaption>The panel of the app, connected to the demo cloud. The prices of the demo cloud are not real.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec wrap" id="security" aria-labelledby="h-security">
+  <div class="sec-head">
+    <h2 id="h-security">Security, in four points.</h2>
+  </div>
+  <ul class="points">
+    <li>
+      <h3>Secrets stay in the keychain</h3>
+      <p>Secrets are in the macOS keychain. On Linux they are in the Secret Service, or in a file that only you can read. The config file holds none. Salvo never copies the login of a coding agent between computers, and it asks before it copies your GitHub login.</p>
+    </li>
+    <li>
+      <h3>Salvo touches only what it made</h3>
+      <p>Salvo touches only cloud resources that carry the label <code>managed-by=salvo</code>. Your account can hold other things.</p>
+    </li>
+    <li>
+      <h3>The firewall lets in three things</h3>
+      <p>SSH with keys, Tailscale and ping. Nothing else.</p>
+    </li>
+    <li>
+      <h3>A server holds a right in your cloud</h3>
+      <p>An idle server deletes itself, and it needs a right for that. On Azure it is an identity for the virtual machines in Salvo's resource group. On Google Cloud it is the service account of the project, and on Hetzner your API token. Whoever is root on a server can use that right for the other servers there too. For that reason, make a project that is only for Salvo.</p>
+    </li>
+  </ul>
+</section>
+
+<section class="close" id="get" aria-labelledby="h-get">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="h-get">Install it with one line.</h2>
+      <p>Salvo is free and open source, under the MIT license. The app needs macOS 15 or later. The command line tool runs on macOS and Linux.</p>
+    </div>
+
+    <div class="get">
+      <div class="get-build">
+        <div class="term" role="group" aria-label="Commands that install Salvo">
+          <div class="screen">
+<div class="ln"><span class="dim"># on a Mac: the app and the command line tool</span></div>
+<div class="ln cmd"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/AC40/salvo/main/install.sh | sh -s -- --app</div>
+<div class="ln gap"><span class="dim"># only the command line tool, on macOS or Linux</span></div>
+<div class="ln cmd"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/AC40/salvo/main/install.sh | sh</div>
+<div class="ln gap"><span class="dim"># connects a cloud and makes a machine</span></div>
+<div class="ln cmd"><span class="pr">$</span> salvo setup</div>
+          </div>
+        </div>
+
+        <p>The script checks the SHA-256 of what it downloads and never uses <code>sudo</code>. You can also take <code>Salvo.dmg</code> from the <a href="https://github.com/AC40/salvo/releases/latest">latest release</a>, and drag Salvo to Applications before you open it. Apple has not notarized the app, so macOS stops the first start of a copy from the browser: open System Settings, Privacy &amp; Security, and click Open Anyway.</p>
+
+        <h3>Try it first, without an account</h3>
+        <p>Salvo has a pretend cloud on your computer. It is free, and it shows every command at work. Its prices are not real.</p>
+      </div>
+
+      <div class="get-setup">
+        <h3><code>salvo setup</code> asks one question when a cloud is connected</h3>
+        <ol class="setup">
+          <li><span><strong>Connect a cloud.</strong> Salvo finds a login that is already on your computer and offers to use it. If there is none, it shows the steps that make an API token and opens the page.</span></li>
+          <li><span><strong>Describe a machine.</strong> A name, a size with today's price next to it, when it stops, and which tools it has.</span></li>
+          <li><span><strong>Start it.</strong> On Hetzner you can work after about 30 seconds, while your tools still install. After that a start takes about 20 seconds.</span></li>
+          <li><span><strong>Log in.</strong> Tailscale, GitHub and your coding agents need you once per machine. Salvo runs each login on the machine and opens the link in your browser. The logins live on the volume, so you never do them again.</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="get-demo">
+      <div class="term" role="group" aria-label="Output of salvo ls on the demo cloud">
+        <div class="screen">
+<div class="ln cmd"><span class="pr">$</span> salvo --demo demo-seed</div>
+<div class="ln"> <b class="m ok">✓</b> The demo cloud is ready. Try: <span class="nw">salvo --demo ls</span></div>
+<div class="ln cmd"><span class="pr">$</span> salvo --demo ls</div>
+<div class="ln h14"> <b class="m ok">●</b>   dev *    <span class="dim blk">demo-8 · 8 CPUs, 16 GB     € 0.030/h   Demo cloud demo1</span><span class="sep">   </span><span class="blk">Claude Code is working.</span></div>
+<div class="ln h14"> <b class="m ok">●</b>   studio   <span class="dim blk">demo-4 · 4 CPUs, 8 GB      € 0.015/h   Demo cloud demo1</span><span class="sep">   </span><span class="blk">Claude Code is working.</span></div>
+<div class="ln h14"> <b class="m faint">○</b>   render   <span class="dim blk">demo-32 · 32 CPUs, 64 GB   € 0.112/h   Demo cloud demo1</span><span class="sep">   </span><span class="blk">Off. Last ran on 5 Dec, for 2 h 2 min.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="wrap">
+    <div class="foot">
+      <a class="brand" href="#main" aria-label="Salvo, to the top of the page">
+        <svg class="mark" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="64" height="64" rx="14"/><text x="32" y="33" dy=".34em" text-anchor="middle">S</text></svg>
+        <span>Salvo</span>
+      </a>
+      <p>Cloud machines that exist only while they work.</p>
+      <p><a href="https://github.com/AC40/salvo">Source code, guide and issues on GitHub</a></p>
+        <p class="foot-fonts">Set in Sofia Sans and JetBrains Mono, both under the SIL Open Font License.</p>
+  </div>
+  </footer>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{"login":{"tool":"claude","kind":"start","title":"Sign in to Claude","help":"A browser tab opens. Approve, then paste the code back when the terminal asks for it."}}
+{"login":{"tool":"claude","kind":"output","text":"This is the demo cloud. No real login happens.\nOpen the page and enter this code: CLDE-1000\n"}}
+{"login":{"tool":"claude","kind":"link","url":"https://example.com/device?code=CLDE-1000"}}
+{"login":{"tool":"claude","kind":"output","text":"Waiting for the browser...\n"}}
+{"login":{"tool":"claude","kind":"done"}}
+{"login":{"tool":"codex","kind":"start","title":"Sign in to Codex","help":"A browser tab opens. Enter the code that the terminal shows. Log in here, and do not copy the login of another computer: two computers that share one login lock each other out."}}
+{"login":{"tool":"codex","kind":"output","text":"This is the demo cloud. No real login happens.\nOpen the page and enter this code: CODE-2111\n"}}
+{"login":{"tool":"codex","kind":"link","url":"https://example.com/device?code=CODE-2111"}}
+{"login":{"tool":"codex","kind":"output","text":"Waiting for the browser...\n"}}
+{"login":{"tool":"codex","kind":"done"}}
+{"result":{"machine":"big","tools":[{"id":"tailscale","installed":true,"logged_in":true,"version":"1.94.2","detail":"big.tail-demo.ts.net"},{"id":"github","installed":true,"logged_in":true,"version":"2.83.1","detail":"octocat"},{"id":"claude","installed":true,"logged_in":true,"version":"2.4.11"},{"id":"codex","installed":true,"logged_in":true,"version":"0.98.0"},{"id":"t3","installed":true,"logged_in":true,"version":"0.9.4","detail":"running"},{"id":"rex","installed":true,"version":"0.31.0","detail":"http://big.tail-demo.ts.net:7297"},{"id":"docker","installed":true,"version":"28.5.1"},{"id":"node","installed":true,"version":"v24.11.0"},{"id":"python","installed":true,"version":"3.12.3"}]}}

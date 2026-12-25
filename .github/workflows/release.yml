@@ -1,0 +1,149 @@
+# Makes a GitHub release from a tag. To release:
+#
+#   1. Set the new version in the file VERSION, and commit it to main.
+#   2. git tag v0.1.0 && git push origin v0.1.0
+#
+# "Run workflow" in the Actions tab does everything but the last step, so that
+# you can try a build without a release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# No job here reads the build cache. A release comes from the source alone.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the file VERSION
+        if: github.ref_type == 'tag'
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v$(cat VERSION)" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the file VERSION says $(cat VERSION)."
+            exit 1
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/test-install.sh
+      - run: make agent
+      - run: go vet ./...
+      - run: go test ./...
+
+  test-app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: brew install xcodegen
+      - run: scripts/test-install.sh
+      - run: make cli
+      - run: cd app && ./build.sh test
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: brew install xcodegen
+      - name: Build the CLI for four targets, and the app
+        run: make release
+      - name: The result has the right version
+        run: |
+          want="$(cat VERSION)"
+          test "$(dist/salvo-darwin-arm64/salvo --version)" = "salvo $want"
+          mkdir -p "$RUNNER_TEMP/app"
+          ditto -x -k dist/Salvo-macos.zip "$RUNNER_TEMP/app"
+          app="$RUNNER_TEMP/app/Salvo.app"
+          codesign --verify --deep --strict "$app"
+          test "$("$app/Contents/Helpers/salvo" --version)" = "salvo $want"
+          test "$(defaults read "$app/Contents/Info" CFBundleShortVersionString)" = "$want"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            dist/*.tar.gz
+            dist/Salvo.dmg
+            dist/Salvo-macos.zip
+            dist/THIRD_PARTY_NOTICES.txt
+            dist/checksums.txt
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [test, test-app, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that may write, and it runs no code of the repository but
+    # the notes below.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Check the checksums once more
+        run: cd dist && sha256sum -c checksums.txt
+      - name: Publish the release
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Install
+
+          The app and the command line tool, on a Mac:
+
+          ```sh
+          curl -fsSL https://raw.githubusercontent.com/AC40/salvo/main/install.sh | sh -s -- --app
+          ```
+
+          Only the command line tool, on macOS or Linux:
+
+          ```sh
+          curl -fsSL https://raw.githubusercontent.com/AC40/salvo/main/install.sh | sh
+          ```
+
+          Or download `Salvo.dmg` below, open it and drag Salvo to Applications before you start it. The app is not notarized by Apple, so macOS stops the first start: open **System Settings > Privacy & Security** and click **Open Anyway**. The app needs macOS 15 or later and runs on Apple and Intel processors.
+
+          `checksums.txt` holds the SHA-256 of every file.
+          NOTES
+          # A version such as 0.2.0-beta.1 must not become the latest release.
+          kind=--latest
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" "$kind" --verify-tag --title "Salvo ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --generate-notes dist/*

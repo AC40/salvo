@@ -1,0 +1,20 @@
+# Dependabot opens a pull request when a dependency has a new version.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request for the small updates. Security fixes come on their own.
+    groups:
+      go:
+        update-types: [minor, patch]
+    # A version that is some days old has been seen by other people.
+    cooldown:
+      default-days: 7
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

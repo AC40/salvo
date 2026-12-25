@@ -1,0 +1,5 @@
+{"event":{"time":"2026-12-16T08:41:55.31908+01:00","machine":"studio","kind":"step_start","step":"stop","title":"Stopping services and unmounting the volume"}}
+{"event":{"time":"2026-12-16T08:41:55.336351+01:00","machine":"studio","kind":"step_done","step":"stop","title":"Stopped services and unmounted the volume","seconds":0.017270583}}
+{"event":{"time":"2026-12-16T08:41:55.336378+01:00","machine":"studio","kind":"step_start","step":"delete","title":"Deleting the server"}}
+{"event":{"time":"2026-12-16T08:41:55.349032+01:00","machine":"studio","kind":"step_done","step":"delete","title":"Deleted the server","detail":"the volume and the image stay","seconds":0.012653792}}
+{"result":{"machine":"studio","was_off":false,"session":{"machine":"studio","provider":"fake","type":"demo-8","start":"2026-12-16T07:41:54.763829Z","end":"2026-12-16T08:41:55.349053+01:00","billed_seconds":3600,"hourly":0.025,"cost":0.025,"currency":"EUR","reason":"salvo down"},"seconds":0.030811125}}
