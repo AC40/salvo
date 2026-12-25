@@ -50,6 +50,8 @@ NOSIGN=""
 
 case "$1" in
   test)
+    # Without the program, the end-to-end tests would be skipped.
+    [ -x ../bin/salvo ] || make -C .. cli
     xcb test $NOSIGN
     ;;
   dist)

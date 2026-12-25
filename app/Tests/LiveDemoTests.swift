@@ -214,9 +214,9 @@ struct LiveDemoTests {
         try await StoreTests.wait("the first start", timeout: .seconds(60)) { model.progress?.isRunning == false }
         let progress = try #require(model.progress)
         #expect(progress.failure == nil)
-        // The first start of an account builds the system image.
-        #expect(progress.buildsImage)
-        #expect(progress.steps.contains { $0.id == "image.recipe" && $0.state == .done })
+        // Nobody waits for the system image: it is built behind the work.
+        #expect(progress.ready != nil)
+        #expect(!progress.buildsImage)
         #expect(progress.steps.contains { $0.id == "tools" })
         #expect(model.isReady)
         let first = try #require(store.machine("first"))
@@ -249,14 +249,14 @@ struct LiveDemoTests {
         store.start(name)
         try await StoreTests.wait("the start", timeout: .seconds(30)) { store.operation(of: name)?.isRunning == false }
         let open = try #require(store.operation(of: name)).needLogin
-        #expect(Set(open) == ["claude", "codex"])
-        #expect(Set((store.machine(name)?.openLogins ?? []).map(\.id)) == ["claude", "codex"], "The machine in the result of the start says which logins are open.")
+        // The tools still install, so this is every login that may be open.
+        #expect(Set(open).isSuperset(of: ["claude", "codex"]))
 
         let session = LoginSession(machine: name)
         session.start(cli: world.cli) { await store.refreshStatus(name) }
         try await StoreTests.wait("the logins", timeout: .seconds(40)) { session.finished }
         #expect(session.error == nil)
-        #expect(session.steps.map(\.tool) == open)
+        #expect(session.steps.map(\.tool) == ["claude", "codex"], "The run waits for the tools, and asks only for what is open.")
         #expect(session.steps.allSatisfy { $0.state == .done })
         for step in session.steps {
             #expect(!step.title.isEmpty)
