@@ -10,7 +10,7 @@ enum Brand {
     private static let known: Set<String> = [
         "claude", "codex", "opencode",
         "tailscale", "github",
-        "t3", "rex", "herdr", "docker",
+        "t3", "rex", "herdr", "nomac", "docker",
         "node", "python", "bun", "go", "rust",
         "hetzner", "azure", "gcp",
     ]

@@ -47,6 +47,15 @@ nohup salvo hold --reason "nightly import" -- ./import.sh > ~/import.log 2>&1 &
 
 Prefer `hold` over `keep`: a hold ends with the job, a `keep` runs until its time is over and costs money for nothing if the job ends early.
 
+## When the task needs a Mac
+
+This machine runs Linux, so Xcode and the iOS Simulator do not run here. If the command `nomac` exists, it rents a cloud Mac: use its MCP tools, or `nomac start`, `nomac sync .`, `nomac exec --wait 600 -- <command>` and `nomac stop`.
+
+- A Mac costs the user prepaid credit for every minute that it is on. Check `nomac credits` first, tell the user the price, and stop the Mac when the work is done. Never buy credit yourself.
+- Copy results back before you stop it (`nomac pull <path>`). Everything outside `~/drive` on the Mac is deleted.
+- The Mac and this machine do not know of each other. When Salvo deletes this server, the Mac runs on until its own idle stop. Put a long build under `salvo hold -- nomac exec ...`, so that this machine stays up for it.
+- `nomac` is not signed in? Tell the user to run `salvo login <machine> --tool nomac` on their own computer.
+
 ## Rules
 
 - Do not turn off, mask or edit the `salvo-agent` or `salvo-prepare` services, and do not touch `/home/.salvo`. They are what brings the machine back.

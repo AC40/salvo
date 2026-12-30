@@ -123,7 +123,7 @@ A machine comes with the tools you pick. Salvo installs them on the volume, so t
 | --- | --- |
 | Connect | Tailscale, GitHub |
 | Coding agents | Claude Code, Codex, opencode |
-| Workspace | T3 Code, Rex, herdr, Docker |
+| Workspace | T3 Code, Rex, herdr, NoMac, Docker |
 | Languages | Node.js, Python with uv, Bun, Go, Rust |
 
 `salvo tools` lists the catalog. `salvo tools dev` shows what is installed and logged in on a machine.
@@ -131,6 +131,20 @@ A machine comes with the tools you pick. Salvo installs them on the volume, so t
 `salvo login dev` runs the logins that are still open. Salvo asks before it copies a GitHub login from your computer. When `gh` holds several, you choose which ones go to the machine. Salvo never copies the login of a coding agent, because two computers that share one lock each other out.
 
 You approve each new machine once in the browser of Tailscale. If you give Salvo a token with `salvo tailscale`, new machines join your tailnet on their own.
+
+### A Mac for iOS builds
+
+Salvo machines run Linux, and Xcode needs macOS. [NoMac](https://nomac.app) rents out cloud Macs by the minute. With the tool `nomac` on a machine, your agents there can start a Mac, build and test on it, and stop it again:
+
+```sh
+salvo set dev tools=+nomac
+salvo up dev                      # installs it
+salvo login dev --tool nomac      # approve in the browser
+```
+
+After the login, Claude Code and Codex on the machine have NoMac's MCP server (the tools they use to drive a Mac). Start a new agent session to see it. Other agents can use the `nomac` command.
+
+NoMac is a separate account with its own prepaid credit. A Mac does not show up in `salvo ls` or in `salvo cost`, and `salvo down` does not stop it. A Mac stops on its own after 10 minutes without use, or at its time limit. `nomac status` shows what runs, and `nomac stop` ends it. Stopping deletes everything on the Mac outside `~/drive`.
 
 ## For coding agents
 

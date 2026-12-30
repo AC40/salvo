@@ -624,7 +624,7 @@ extension LoginEvent {
 /// Every mark of another product, at the sizes of the app, at work and at rest.
 private struct BrandSheet: View {
     private let ids = [
-        "claude", "codex", "opencode", "tailscale", "github", "t3", "rex", "herdr", "docker",
+        "claude", "codex", "opencode", "tailscale", "github", "t3", "rex", "herdr", "nomac", "docker",
         "node", "python", "bun", "go", "rust", "hetzner", "azure", "gcp", "fake", "unknown",
     ]
 

@@ -16,6 +16,7 @@ All names and marks belong to their owners. Salvo uses a mark only next to the n
 | `t3` | T3 Code | svgl (`t3-dark.svg`, `t3-light.svg`) | none |
 | `rex` | Rex | the icon of the Rex app | made smaller, PNG |
 | `herdr` | herdr | herdr.dev (`/live/icons/herdr.png`) | made smaller, PNG |
+| `nomac` | NoMac | nomac.app (`/icon.png`) | made smaller, PNG |
 | `docker` | Docker | svgl (`docker.svg`) | none |
 | `node` | Node.js | Simple Icons (`nodedotjs`) | in the green of Node.js |
 | `python` | Python | svgl (`python.svg`) | none |

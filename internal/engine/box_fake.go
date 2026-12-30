@@ -204,7 +204,7 @@ func (b *fakeBox) Output(ctx context.Context, s Script) (string, error) {
 		return nil
 	})
 	versions := map[string]string{"tailscale": "1.94.2", "github": "2.83.1", "claude": "2.4.11", "codex": "0.98.0", "opencode": "1.3.2",
-		"t3": "0.9.4", "rex": "0.31.0", "herdr": "0.9.1", "docker": "28.5.1", "node": "v24.11.0", "python": "3.12.3", "bun": "1.3.4", "go": "1.27.5", "rust": "1.94.0"}
+		"t3": "0.9.4", "rex": "0.31.0", "herdr": "0.9.1", "nomac": "0.39.2", "docker": "28.5.1", "node": "v24.11.0", "python": "3.12.3", "bun": "1.3.4", "go": "1.27.5", "rust": "1.94.0"}
 	details := map[string]string{"tailscale": b.spec.Machine + ".tail-demo.ts.net", "github": "octocat", "t3": "running",
 		"rex": "http://" + b.spec.Machine + ".tail-demo.ts.net:7297"}
 	var sb strings.Builder

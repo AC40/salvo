@@ -233,6 +233,28 @@ fi`,
 		Check:   `if has herdr; then echo installed=1; echo "version=$(herdr --version 2>/dev/null | head -n1 | awk '{print $NF}')"; fi`,
 	},
 	{
+		ID: "nomac", Title: "NoMac", Group: GroupWorkspace,
+		Summary:    "Lets your agents rent a cloud Mac with Xcode for iOS and macOS builds. NoMac bills its own credit by the minute.",
+		Install:    `has nomac || npm install -g --silent @nomac/cli >/dev/null`,
+		LoginTitle: "Sign in to NoMac",
+		LoginHelp:  "A browser tab opens. Check the code that Salvo shows, and approve.",
+		Login:      `nomac login`,
+		// The one page to open is the one for the code.
+		OpenPattern: regexp.MustCompile(`(https://(?:[a-z0-9-]+\.)*nomac\.app/\S+)`),
+		// The agents get NoMac's MCP server once there is a login for it to
+		// use. claude refuses to add a name that is there already. codex
+		// would replace it, so Salvo asks first: an entry of the user's own stays.
+		Setup: `if has nomac && [ -s "$HOME/.nomac/credentials.json" ]; then
+  if has claude; then claude mcp add -s user nomac -- nomac mcp >/dev/null 2>&1 </dev/null || true; fi
+  if has codex && ! codex mcp get nomac >/dev/null 2>&1 </dev/null; then codex mcp add nomac -- nomac mcp >/dev/null 2>&1 </dev/null || true; fi
+fi`,
+		Check: `if has nomac; then echo installed=1; echo "version=$(nomac --version 2>/dev/null | head -n1)"
+  if who="$(nomac whoami 2>/dev/null)"; then echo logged_in=1
+    echo "detail=$(printf '%s\n' "$who" | sed -n 's/^org: *\(.*\) ([^()]*)$/\1/p' | head -n1)"
+  else echo logged_in=0; fi
+fi`,
+	},
+	{
 		ID: "docker", Title: "Docker", Group: GroupWorkspace, Default: true, BuiltIn: true,
 		Summary: "Containers, with Compose and Buildx. Named volumes stay between sessions.",
 		Check:   `if has docker; then echo installed=1; echo "version=$(docker --version 2>/dev/null | sed 's/Docker version \([^,]*\).*/\1/')"; fi`,
