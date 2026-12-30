@@ -62,6 +62,40 @@ struct LoginTests {
         #expect(session.error == nil)
     }
 
+    @Test("A skipped login stays open, and the next one starts")
+    func skip() async throws {
+        let url = try Self.script(#"""
+        printf '{"login":{"tool":"codex","kind":"start","title":"Sign in to Codex"}}\n'
+        read line
+        [ "$line" = "salvo:skip codex" ] || exit 1
+        printf '{"login":{"tool":"codex","kind":"skipped","detail":"Do it later."}}\n'
+        printf '{"login":{"tool":"t3","kind":"start","title":"Pair the T3 Code app"}}\n'
+        printf '{"login":{"tool":"t3","kind":"done"}}\n'
+        printf '{"result":{"machine":"dev","tools":[{"id":"codex","installed":true,"logged_in":false},{"id":"t3","installed":true,"logged_in":true}]}}\n'
+        """#)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = LoginSession(machine: "dev")
+        session.start(cli: SalvoCLI(transport: ProcessTransport(executable: url, demo: true)))
+        try await StoreTests.wait("the first login") { session.current?.tool == "codex" }
+        #expect(session.canSkip)
+        session.skip()
+        try await StoreTests.wait("the end") { session.finished }
+        #expect(session.error == nil)
+        #expect(session.steps.map(\.state) == [.skipped, .done])
+        #expect(session.stillOpen.map(\.id) == ["codex"])
+    }
+
+    @Test("Sign In next to one tool asks for that tool only")
+    func oneTool() async throws {
+        let transport = ScriptedTransport()
+        transport.on(["login"], .failure("dev is off.", hint: ""))
+        let session = LoginSession(machine: "dev")
+        session.start(cli: SalvoCLI(transport: transport), tool: "t3")
+        try await StoreTests.wait { session.finished }
+        #expect(transport.commands.first?.arguments == ["login", "dev", "--tool", "t3", "--json"])
+        #expect(!session.canSkip)
+    }
+
     @Test("A question of the login gets its answer as a line")
     func question() async throws {
         let url = try Self.script(#"""

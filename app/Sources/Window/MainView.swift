@@ -23,8 +23,8 @@ struct MainView: View {
                 NewMachineSheet()
             case .addServer:
                 AddServerSheet()
-            case .login(let machine):
-                LoginSheet(machine: machine)
+            case .login(let machine, let tool):
+                LoginSheet(machine: machine, tool: tool)
             case .connectCloud:
                 ConnectCloudSheet()
             }

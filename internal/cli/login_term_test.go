@@ -2,7 +2,15 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
+	"time"
+
+	"github.com/AC40/salvo/internal/agentapi"
+	"github.com/AC40/salvo/internal/remote"
 )
 
 func TestTermReplyAnswersTheCursorQuestion(t *testing.T) {
@@ -52,5 +60,83 @@ func TestGitHubChoice(t *testing.T) {
 	one := githubChoice{usable: []ghAccount{{Login: "octocat", Active: true, OK: true}}}
 	if ev := one.askEvent("dev"); ev.Detail != "octocat" || ev.Options[0].Detail != "" {
 		t.Fatalf("one login: %+v", ev)
+	}
+}
+
+func TestSkipFilter(t *testing.T) {
+	var keys bytes.Buffer
+	skips := 0
+	f := &skipFilter{to: lineKeys{&keys}, tool: "codex", onSkip: func() { skips++ }}
+	// A late skip of the login before this one does nothing, and does not
+	// reach the login as text.
+	_, _ = f.Write([]byte("salvo:skip claude\nabc\nsalvo:sk"))
+	if skips != 0 || keys.String() != "abc\r" {
+		t.Fatalf("skips=%d keys=%q", skips, keys.String())
+	}
+	_, _ = f.Write([]byte("ip codex\n"))
+	if skips != 1 || keys.String() != "abc\r" {
+		t.Fatalf("skips=%d keys=%q", skips, keys.String())
+	}
+}
+
+func TestLoginsToDo(t *testing.T) {
+	yes, no := true, false
+	state := func(tailscale *bool) []agentapi.Tool {
+		return []agentapi.Tool{
+			{ID: "tailscale", Installed: true, LoggedIn: tailscale},
+			{ID: "github", Installed: true, LoggedIn: &yes},
+			{ID: "codex", Installed: true, LoggedIn: &no},
+			{ID: "t3", Installed: true, LoggedIn: &no},
+		}
+	}
+	for _, c := range []struct {
+		name      string
+		tailscale *bool
+		only      []string
+		openOnly  bool
+		want      []string
+	}{
+		{"all open ones", &no, nil, true, []string{"tailscale", "codex", "t3"}},
+		{"one tool, not the open ones above it", &yes, []string{"t3"}, false, []string{"t3"}},
+		{"one tool and the open login it needs", &no, []string{"t3"}, false, []string{"tailscale", "t3"}},
+		{"one tool that needs nothing", &no, []string{"codex"}, false, []string{"codex"}},
+		{"a login that is done, asked for by name", &yes, []string{"github"}, false, []string{"github"}},
+	} {
+		var got []string
+		for _, tool := range loginsToDo(state(c.tailscale), c.only, c.openOnly) {
+			got = append(got, tool.ID)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// A skip ends a login that waits, although ssh itself would go on.
+func TestSkipEndsTheLogin(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "ssh"), []byte("#!/bin/sh\necho waiting\nexec sleep 30\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	old := os.Stdin
+	os.Stdin = r
+	defer func() { os.Stdin = old }()
+	_, _ = w.WriteString("salvo:skip claude\nsalvo:skip codex\n")
+
+	start := time.Now()
+	var out bytes.Buffer
+	err = ptySession(t.Context(), remote.Target{User: "dev", Host: "example.invalid"}, "codex", "true", &out, false)
+	if !errors.Is(err, errSkipped) {
+		t.Fatalf("got %v, want errSkipped", err)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Fatalf("the skip took %s", took)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -120,8 +122,12 @@ func (s *sniffer) Write(p []byte) (int, error) {
 //
 // With raw, this process has a terminal and passes each key on. Without, the
 // input is lines from a program (the app), and Salvo plays the terminal:
-// see termReply and lineKeys.
-func ptySession(ctx context.Context, t remote.Target, command string, out io.Writer, raw bool) error {
+// see termReply and lineKeys. The program can then also skip the login of
+// tool: ptySession ends it and returns errSkipped.
+func ptySession(ctx context.Context, t remote.Target, tool, command string, out io.Writer, raw bool) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var skipped atomic.Bool
 	args := append(t.Args(true), "-t", command)
 	c := exec.CommandContext(ctx, "ssh", args...)
 	// The size must be right before ssh starts: ssh asks for it once, when
@@ -155,23 +161,75 @@ func ptySession(ctx context.Context, t remote.Target, command string, out io.Wri
 			defer term.Restore(int(os.Stdin.Fd()), old)
 		}
 	} else {
-		keys = lineKeys{ptmx}
+		keys = &skipFilter{to: lineKeys{ptmx}, tool: tool, onSkip: func() {
+			skipped.Store(true)
+			cancel()
+		}}
 		out = io.MultiWriter(out, &termReply{to: ptmx, rows: int(size.Rows), cols: int(size.Cols)})
 	}
-	// The reader of the keyboard must stop with this login. A reader that
-	// stays would take the first key of the next login or question.
-	if in, err := cancelreader.NewReader(os.Stdin); err == nil {
-		copied := make(chan struct{})
-		go func() { _, _ = io.Copy(keys, in); close(copied) }()
-		defer func() {
-			if in.Cancel() {
-				<-copied
-			}
-			_ = in.Close()
-		}()
-	}
+	defer passInput(keys)()
 	_, _ = io.Copy(out, ptmx)
-	return c.Wait()
+	err = c.Wait()
+	if skipped.Load() {
+		return errSkipped
+	}
+	return err
+}
+
+// passInput copies the standard input to w until the returned function is
+// called. The reader must stop with its login: a reader that stays would take
+// the first key of the next login or question.
+func passInput(w io.Writer) (stop func()) {
+	in, err := cancelreader.NewReader(os.Stdin)
+	if err != nil {
+		return func() {}
+	}
+	copied := make(chan struct{})
+	go func() { _, _ = io.Copy(w, in); close(copied) }()
+	return func() {
+		if in.Cancel() {
+			<-copied
+		}
+		_ = in.Close()
+	}
+}
+
+// skipPrefix and a tool ID make the line with which the app skips the login
+// that runs now. The line names the tool because it can arrive late: then it
+// must not skip the login that comes next.
+const skipPrefix = "salvo:skip "
+
+// errSkipped says that the person skipped a login.
+var errSkipped = errors.New("the login was skipped")
+
+// skipFilter passes the lines of the app on to a login and takes out the
+// lines that skip one.
+type skipFilter struct {
+	to     io.Writer
+	tool   string
+	onSkip func()
+	line   []byte
+}
+
+func (f *skipFilter) Write(p []byte) (int, error) {
+	f.line = append(f.line, p...)
+	for {
+		i := bytes.IndexByte(f.line, '\n')
+		if i < 0 {
+			return len(p), nil
+		}
+		line := f.line[:i+1]
+		f.line = f.line[i+1:]
+		if tool, ok := strings.CutPrefix(strings.TrimSpace(string(line)), skipPrefix); ok {
+			if tool == f.tool {
+				f.onSkip()
+			}
+			continue
+		}
+		if _, err := f.to.Write(line); err != nil {
+			return 0, err
+		}
+	}
 }
 
 // lineKeys turns the end of a line into the Return key. A terminal sends a
@@ -249,11 +307,29 @@ func readAnswer(ctx context.Context) string {
 }
 
 // askJSON puts a question to the app and waits for its answer: "yes", "no",
-// or the IDs of the chosen options with commas between them.
-func askJSON(ctx context.Context, ev loginEvent) string {
+// or the IDs of the chosen options with commas between them. It returns
+// errSkipped when the person skips the login instead.
+func askJSON(ctx context.Context, ev loginEvent) (string, error) {
 	ev.Kind = "ask"
 	emitLogin(ev)
-	return readAnswer(ctx)
+	for {
+		answer := readAnswer(ctx)
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		tool, skip := strings.CutPrefix(answer, skipPrefix)
+		if !skip {
+			return answer, nil
+		}
+		if tool == ev.Tool {
+			return "", errSkipped
+		}
+	}
+}
+
+// emitSkipped tells the app that the person skipped a login.
+func emitSkipped(machine, tool string) {
+	emitLogin(loginEvent{Tool: tool, Kind: "skipped", Detail: "Do it later with: salvo login " + machine + " --tool " + tool})
 }
 
 // askTailscaleJoin asks whether a server of the user's own may join the
@@ -262,8 +338,8 @@ func askTailscaleJoin(ctx context.Context, name string) (bool, error) {
 	title := "Add " + name + " to your tailnet with your Tailscale token?"
 	help := name + " can then reach the devices of your private network, as far as your Tailscale rules allow. Say no to approve it in the browser instead."
 	if a.json {
-		answer := askJSON(ctx, loginEvent{Tool: "tailscale", ID: "tailscale-join", Title: title, Help: help})
-		return answer == "yes" || answer == "y", ctx.Err()
+		answer, err := askJSON(ctx, loginEvent{Tool: "tailscale", ID: "tailscale-join", Title: title, Help: help})
+		return answer == "yes" || answer == "y", err
 	}
 	return confirm(title, help, true)
 }
@@ -276,14 +352,15 @@ func loginInTerminal(ctx context.Context, machine string, t tools.Tool) bool {
 		return false
 	}
 	command := "salvo login " + machine + " --tool " + t.ID
-	answer := askJSON(ctx, loginEvent{Tool: t.ID, ID: "terminal",
+	// A skip is a no here.
+	answer, _ := askJSON(ctx, loginEvent{Tool: t.ID, ID: "terminal",
 		Title:  t.Title + " signs in inside a terminal",
 		Help:   "Its sign-in is a list that you move through with the arrow keys. Salvo opens a terminal window for it.",
 		Detail: command})
 	if answer == "yes" || answer == "y" {
 		emitLogin(loginEvent{Tool: t.ID, Kind: "moved", Detail: "Finish it in the terminal window."})
 	} else {
-		emitLogin(loginEvent{Tool: t.ID, Kind: "skipped", Detail: "Do it later with: " + command})
+		emitSkipped(machine, t.ID)
 	}
 	return true
 }
@@ -504,6 +581,37 @@ func (w jsonWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// loginsToDo lists the logins to run. With only, these are the logins of the
+// given tools, and before them the open logins that those tools need.
+func loginsToDo(state []agentapi.Tool, only []string, openOnly bool) []tools.Tool {
+	want := map[string]bool{}
+	needed := map[string]bool{}
+	for _, o := range only {
+		want[o] = true
+		if t, ok := tools.Get(o); ok {
+			for _, need := range t.Needs {
+				needed[need] = true
+			}
+		}
+	}
+	var first, todo []tools.Tool
+	for _, s := range state {
+		t, ok := tools.Get(s.ID)
+		if !ok || t.Login == "" || !s.Installed {
+			continue
+		}
+		open := s.LoggedIn == nil || !*s.LoggedIn
+		switch {
+		case needed[s.ID] && (open || want[s.ID]):
+			first = append(first, t)
+		case len(want) > 0 && !want[s.ID], openOnly && !open:
+		default:
+			todo = append(todo, t)
+		}
+	}
+	return append(first, todo...)
+}
+
 // runLogin walks through the logins of a machine. With openOnly it does the
 // logins that are still open; without, every login of the given tools.
 func runLogin(ctx context.Context, name string, only []string, openOnly bool) error {
@@ -534,24 +642,7 @@ func runLogin(ctx context.Context, name string, only []string, openOnly bool) er
 	for _, s := range state {
 		byID[s.ID] = s
 	}
-	want := map[string]bool{}
-	for _, o := range only {
-		want[o] = true
-	}
-	var todo []tools.Tool
-	for _, s := range state {
-		t, ok := tools.Get(s.ID)
-		if !ok || t.Login == "" || !s.Installed {
-			continue
-		}
-		if len(want) > 0 && !want[s.ID] {
-			continue
-		}
-		if openOnly && s.LoggedIn != nil && *s.LoggedIn {
-			continue
-		}
-		todo = append(todo, t)
-	}
+	todo := loginsToDo(state, only, openOnly)
 	if len(todo) == 0 {
 		if a.json {
 			emitLogin(loginEvent{Kind: "state", Detail: "nothing to do"})
@@ -643,10 +734,15 @@ func runLogin(ctx context.Context, name string, only []string, openOnly bool) er
 					say(note)
 				}
 			case a.json:
-				picked = choice.pick(askJSON(ctx, choice.askEvent(name)))
-				if ctx.Err() != nil {
-					return ctx.Err()
+				answer, err := askJSON(ctx, choice.askEvent(name))
+				if errors.Is(err, errSkipped) {
+					emitSkipped(name, t.ID)
+					continue
 				}
+				if err != nil {
+					return err
+				}
+				picked = choice.pick(answer)
 			case len(choice.usable) == 1:
 				if note := choice.brokenNote(); note != "" {
 					say(note)
@@ -704,6 +800,10 @@ func runLogin(ctx context.Context, name string, only []string, openOnly bool) er
 				// Salvo did not make this server, so it asks before it gives
 				// the server a place in the user's private network.
 				join, err := askTailscaleJoin(ctx, name)
+				if errors.Is(err, errSkipped) {
+					emitSkipped(name, t.ID)
+					continue
+				}
 				if err != nil {
 					return err
 				}
@@ -738,12 +838,16 @@ func runLogin(ctx context.Context, name string, only []string, openOnly bool) er
 			if a.json {
 				out = io.MultiWriter(jsonWriter{t.ID}, sn)
 			}
-			err := ptySession(ctx, userT, "bash -lc "+remote.Quote(tools.LoginCommand(t)), out, !a.json)
+			err := ptySession(ctx, userT, t.ID, "bash -lc "+remote.Quote(tools.LoginCommand(t)), out, !a.json)
 			if !a.json {
 				fmt.Println()
 			}
 			if err != nil && ctx.Err() != nil {
 				return ctx.Err()
+			}
+			if errors.Is(err, errSkipped) {
+				emitSkipped(name, t.ID)
+				continue
 			}
 		}
 		if t.ID == "tailscale" && !expiryOff {
@@ -835,10 +939,15 @@ func pretendLogin(ctx context.Context, name string, todo []tools.Tool) error {
 			}
 			if t.ID == "github" {
 				demo := githubChoice{usable: []ghAccount{{Login: "octocat", Active: true, OK: true}, {Login: "octocat-work", OK: true}}, broken: []string{"octocat-old"}}
-				copied = len(demo.pick(askJSON(ctx, demo.askEvent(name)))) > 0
-				if ctx.Err() != nil {
-					return ctx.Err()
+				answer, err := askJSON(ctx, demo.askEvent(name))
+				if errors.Is(err, errSkipped) {
+					emitSkipped(name, t.ID)
+					continue
 				}
+				if err != nil {
+					return err
+				}
+				copied = len(demo.pick(answer)) > 0
 			}
 		}
 		if copied {
@@ -854,7 +963,22 @@ func pretendLogin(ctx context.Context, name string, todo []tools.Tool) error {
 			fmt.Println("     Open the page and enter this code: " + sBold.Render(code))
 			fmt.Println("     " + sCode.Render(link))
 		}
-		if !copied {
+		if !copied && a.json {
+			skip := make(chan struct{})
+			stop := passInput(&skipFilter{to: io.Discard, tool: t.ID, onSkip: sync.OnceFunc(func() { close(skip) })})
+			skipped := false
+			select {
+			case <-ctx.Done():
+			case <-skip:
+				skipped = true
+			case <-time.After(fake.Delay() * 8):
+			}
+			stop()
+			if skipped {
+				emitSkipped(name, t.ID)
+				continue
+			}
+		} else if !copied {
 			wait(8)
 		}
 		_ = fake.New(fake.StatePath()).Update(func(w *fake.World) error {

@@ -494,7 +494,7 @@ private struct ToolsTab: View {
             BrandMark(id: tool.id, size: 18, quiet: tool.installed == false)
         } trailing: {
             if running, tool.needsLogin, !machine.isInstallingTools {
-                Button("Sign In") { app.sheet = .login(machine: machine.name) }
+                Button("Sign In") { app.sheet = .login(machine: machine.name, tool: tool.id) }
                     .buttonStyle(.salvo(.tinted, .small))
                     .accessibilityLabel("Sign in to \(app.toolTitle(tool.id))")
             } else if machine.isInstallingTools, tool.installed != true {

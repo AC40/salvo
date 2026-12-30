@@ -23,6 +23,8 @@ final class LoginSession {
         var detail = ""
         /// A yes/no question that the login waits on.
         var question: Question?
+        /// The user skipped it, and the CLI has not answered yet.
+        var isSkipping = false
 
         /// A code in the output that the user has to type into the browser,
         /// such as GitHub's "ABCD-1234".
@@ -55,6 +57,9 @@ final class LoginSession {
     private(set) var error: CLIError?
     /// The tool states that the command reported at its end.
     private(set) var tools: [ToolState] = []
+    /// False when the user asked for one tool only: then there is nothing to
+    /// skip to, and Cancel does the same.
+    private(set) var canSkip = true
 
     @ObservationIgnored private var process: LoginProcess?
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -72,6 +77,7 @@ final class LoginSession {
         error = nil
         finished = false
         isRunning = true
+        canSkip = tool == nil
         let process = cli.login(machine: machine, tool: tool)
         self.process = process
         task = Task { [weak self] in
@@ -179,6 +185,14 @@ final class LoginSession {
         } else {
             process?.send(chosen.joined(separator: ","))
         }
+    }
+
+    /// Leaves the current login open and goes on to the next one. The line
+    /// names the tool, so that it cannot skip the next login when it is late.
+    func skip() {
+        guard let index = steps.indices.last, steps[index].state == .running, !steps[index].isSkipping else { return }
+        steps[index].isSkipping = true
+        process?.send("salvo:skip \(steps[index].tool)")
     }
 
     func cancel() {
@@ -290,6 +304,15 @@ struct LoginFlowView: View {
                             .foregroundStyle(Color.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                }
+                // The question about a terminal has its own "Skip for Now".
+                if session.canSkip, step.question?.id != "terminal" {
+                    Spacer(minLength: 0)
+                    Button(step.isSkipping ? "Skipping…" : "Skip") { session.skip() }
+                        .buttonStyle(.salvo(.quiet, .small))
+                        .disabled(step.isSkipping)
+                        .help("Leave this sign-in open and go on to the next one")
+                        .accessibilityLabel("Skip \(app.toolTitle(step.tool))")
                 }
             }
             if let question = step.question {
@@ -584,6 +607,8 @@ private struct FinishedLoginRow: View {
 /// The sign-in sheet of the main window.
 struct LoginSheet: View {
     let machine: String
+    /// Only this tool, or nil for all open sign-ins.
+    var tool: String?
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var session: LoginSession?
@@ -621,7 +646,7 @@ struct LoginSheet: View {
         .onAppear {
             let session = LoginSession(machine: machine)
             self.session = session
-            session.start(cli: app.store.cli) {
+            session.start(cli: app.store.cli, tool: tool) {
                 await app.store.refreshStatus(machine)
             }
         }

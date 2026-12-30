@@ -14,7 +14,7 @@ The app holds no cloud logic. It runs the `salvo` program with `--json` and read
 - The texts of the app say "about 3 minutes" for the first image build and "about a minute" for a later start. Change them in every place when the numbers change.
 - The footer of the panel shows the cost of the calendar month (`month` of `salvo cost`). The Costs page shows the last 30 days and has a line for the month.
 
-"Sign In" next to one tool starts the whole login run, not `salvo login <m> --tool <id>`. The CLI walks through the open logins in its own order, because some logins need another one first.
+"Sign In" next to one tool runs `salvo login <m> --tool <id>`. The CLI puts an open login that the tool needs (Tailscale for T3 Code and Rex) before it. "Sign In" for the whole machine walks through all open logins, and each has a "Skip" button.
 
 ## The demo cloud
 
