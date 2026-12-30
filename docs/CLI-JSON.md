@@ -145,6 +145,10 @@ The main shape. See `ls.json`.
 
 What the user types goes to the standard input of the `salvo login` process, as lines. The CLI plays the terminal for the login: it sends each line end as the Return key, and it answers the cursor question that programs such as `gh` ask before they read a key. Show the text field only when the last output stops in the middle of a line (a prompt such as `Paste code here > `); most logins need the browser only.
 
+To skip the login that runs now, write the line `salvo:skip <tool>`, for example `salvo:skip codex`. It works during a login and as the answer to an `ask` line. The CLI answers with `skipped` and goes on to the next login. A line that names another tool than the current one does nothing, so a late skip cannot hit the next login.
+
+With `--tool`, only the login of that tool runs, and before it the open logins that it needs (Tailscale for T3 Code and Rex).
+
 An `ask` line is a question. The command waits until it reads one line on standard input: `no`, `yes`, or the `id`s of the chosen `options` with commas between them. A closed input counts as no.
 
 ```json

@@ -15,14 +15,15 @@ enum WindowSheet: Identifiable, Equatable {
     case newMachine
     /// `salvo add`: a server that the user has already.
     case addServer
-    case login(machine: String)
+    /// The open sign-ins one after the other, or only the one of `tool`.
+    case login(machine: String, tool: String? = nil)
     case connectCloud
 
     var id: String {
         switch self {
         case .newMachine: return "new"
         case .addServer: return "add"
-        case .login(let machine): return "login-\(machine)"
+        case .login(let machine, let tool): return "login-\(machine)-\(tool ?? "")"
         case .connectCloud: return "cloud"
         }
     }
