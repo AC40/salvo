@@ -411,8 +411,9 @@ struct ConnectCloudSheet: View {
                 .disabled(model?.isSavingLocation == true)
             }
         }
+        // No animation between the stages: the sheet's window takes its new size
+        // at once, so an animated ground and content would trail behind it.
         .frame(width: 500, height: stage == .key ? 520 : 380)
-        .animation(.salvo, value: stage)
         .task {
             if model == nil { model = CloudConnect(store: app.store) }
             await app.store.loadCatalog()
