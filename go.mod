@@ -14,7 +14,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/charmbracelet/huh v1.0.1
 	github.com/charmbracelet/lipgloss v1.1.1
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25
 	github.com/hetznercloud/hcloud-go/v2 v2.54.0
 	github.com/muesli/cancelreader v0.2.2
 	github.com/spf13/cobra v1.10.2
